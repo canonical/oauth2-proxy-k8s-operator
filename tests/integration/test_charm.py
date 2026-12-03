@@ -69,7 +69,7 @@ def test_ingress_relation(juju: jubilant.Juju) -> None:
 def test_receive_certs_relation(juju: jubilant.Juju) -> None:
     juju.deploy(
         CERTIFICATES_PROVIDER,
-        channel="latest/stable",
+        channel="1/stable",
         trust=True,
     )
 
