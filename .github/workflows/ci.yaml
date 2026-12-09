@@ -26,4 +26,4 @@ jobs:
     with:
       container-name: "oauth2-proxy"
       use-charmcraftcache: false
-      juju-channels: '["3.6/stable", "4.0/stable"]'
+      juju-channels: '["3.6/stable", "4/stable"]'
