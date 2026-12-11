@@ -9,21 +9,17 @@ on:
      - "main"
      - "release-**"
      - "track/**"
-     paths-ignore:
-     - "terraform/**"
-     - "openspec/**"
    pull_request:
      branches:
      - "*"
-     paths-ignore:
-     - "terraform/**"
-     - "openspec/**"
 
 jobs:
   tests:
     name: CI
-    uses: canonical/identity-team/.github/workflows/charm-pull-request.yaml@b44e36aba3614097100187e9a7dd680caeafd5dd # v1.21.0
+    uses: canonical/identity-team/.github/workflows/charm-pull-request.yaml@4d022e894bfadee17a1ffe3baef6b9ca5cbb851b # v1.24.0
     with:
       container-name: "oauth2-proxy"
       use-charmcraftcache: false
       juju-channels: '["3.6/stable", "4/stable"]'
+      filters: '["**", "!openspec/**", "!terraform/**"]'
+      setup-lxd: true
