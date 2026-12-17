@@ -82,6 +82,7 @@ class TestPebbleReadyEvent:
                         "NO_PROXY": None,
                         "OAUTH2_PROXY_CLIENT_ID": "default",
                         "OAUTH2_PROXY_CLIENT_SECRET": "default",
+                        "OAUTH2_PROXY_COOKIE_REFRESH": "0",
                         "OAUTH2_PROXY_COOKIE_SECRET": COOKIE_SECRET,
                         "OAUTH2_PROXY_EMAIL_DOMAINS": "*",
                         "OAUTH2_PROXY_HTTP_ADDRESS": f"0.0.0.0:{OAUTH2_PROXY_API_PORT}",
@@ -172,6 +173,19 @@ class TestConfigChangedEvent:
         env = layer.services[WORKLOAD_CONTAINER].environment
 
         assert env["OAUTH2_PROXY_SSL_INSECURE_SKIP_VERIFY"] == "true"
+
+    def test_cookie_refresh_on_config_changed(
+        self,
+        context: ops.testing.Context,
+        peer_relation: ops.testing.PeerRelation,
+    ) -> None:
+        state = create_state(config={"cookie_refresh": "30m"}, relations=[peer_relation])
+
+        result = context.run(context.on.config_changed(), state)
+
+        layer = result.get_container(WORKLOAD_CONTAINER).layers[WORKLOAD_CONTAINER]
+        env = layer.services[WORKLOAD_CONTAINER].environment
+        assert env["OAUTH2_PROXY_COOKIE_REFRESH"] == "30m"
 
     def test_oauth2_proxy_config_with_set_authorization_header_flag(
         self,
