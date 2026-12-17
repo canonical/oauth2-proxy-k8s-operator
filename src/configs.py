@@ -21,7 +21,8 @@ class CharmConfig:
 
     def to_env_vars(self) -> EnvVars:
         env_vars = {
-            "OAUTH2_PROXY_SSL_INSECURE_SKIP_VERIFY": "true" if self._config["dev"] else "false"
+            "OAUTH2_PROXY_COOKIE_REFRESH": self._config["cookie_refresh"],
+            "OAUTH2_PROXY_SSL_INSECURE_SKIP_VERIFY": "true" if self._config["dev"] else "false",
         }
 
         if self._config["enable_jwt_bearer_tokens"]:
