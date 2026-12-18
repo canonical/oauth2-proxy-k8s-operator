@@ -54,24 +54,21 @@ config:
         If set to `True`, OAuth2 Proxy will allow requests that have verified JWT bearer tokens.
       type: boolean
       default: False
-    cookie_expire:
+    enable_session_refresh:
       description: |
-        How long the browser keeps a session cookie after login or a successful refresh.
-        Use a Go duration such as 8h. The default is seven days.
-      type: string
-      default: "168h"
-    cookie_refresh:
-      description: |
-        Renew a cookie session on the first request after this interval. Use a Go duration
-        such as 30m, shorter than the identity provider's token lifetime. Set to 0 to
-        disable refresh. The identity provider must issue refresh tokens.
-      type: string
-      default: "0"
+        Renew browser sessions with a refresh token on the first request after 30 minutes.
+        Enable only when the ingress returns Set-Cookie on successful authorization
+        and the provider supports concurrent refreshes. Each renewal extends the cookie
+        lifetime. Leave disabled for Traefik 2.11 ForwardAuth.
+      type: boolean
+      default: False
     set_authorization_header:
       description: |
         If set to `True`, OAuth2 Proxy will inject the id_token as `Authorization: Bearer <jwt>`
         in the ext_authz allow response. This enables downstream components (e.g. Istio's
         RequestAuthentication) to validate JWT claims from the Authorization header.
+        Without session refresh, cookies expire after 55 minutes so the browser starts
+        a new login before Hydra's default one-hour ID token expires.
       type: boolean
       default: False
 

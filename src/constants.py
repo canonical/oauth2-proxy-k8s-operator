@@ -19,8 +19,10 @@ JUJU_CHARM_HTTPS_PROXY = "JUJU_CHARM_HTTPS_PROXY"
 JUJU_CHARM_NO_PROXY = "JUJU_CHARM_NO_PROXY"
 
 # Integration constants
-OAUTH_SCOPES = "openid email profile offline_access"
-OAUTH_GRANT_TYPES = ["authorization_code", "refresh_token"]
+OAUTH_SCOPES = "openid email profile"
+# Hydra issues one-hour ID tokens by default.
+ID_TOKEN_COOKIE_LIFETIME = "55m"
+SESSION_REFRESH_INTERVAL = "30m"
 
 AUTH_PROXY_RELATION_NAME = "auth-proxy"
 FORWARD_AUTH_RELATION_NAME = "forward-auth"
