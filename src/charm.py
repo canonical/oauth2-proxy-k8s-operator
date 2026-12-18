@@ -61,8 +61,6 @@ from constants import (
     AUTH_PROXY_RELATION_NAME,
     FORWARD_AUTH_RELATION_NAME,
     OAUTH2_PROXY_API_PORT,
-    OAUTH_GRANT_TYPES,
-    OAUTH_SCOPES,
     PEBBLE_READY_CHECK_NAME,
     WORKLOAD_CONTAINER,
     WORKLOAD_SERVICE,
@@ -175,7 +173,7 @@ class Oauth2ProxyK8sOperatorCharm(CharmBase):
     @property
     def _pebble_layer(self) -> Layer:
         ingress_data = IngressIntegrationData.load(self.ingress_requirer)
-        oauth_data = OAuthIntegrationData.load(self.oauth)
+        oauth_data = OAuthIntegrationData.load(self.oauth, self.charm_config.oauth_scope)
         auth_proxy_data = AuthProxyIntegrationData.load(self.auth_proxy)
 
         return self._pebble_service.render_pebble_layer(
@@ -191,8 +189,8 @@ class Oauth2ProxyK8sOperatorCharm(CharmBase):
         ingress_data = IngressIntegrationData.load(self.ingress_requirer)
         return OauthClientConfig(
             redirect_uri=str(ingress_data.url / "oauth2" / "callback"),
-            scope=OAUTH_SCOPES,
-            grant_types=OAUTH_GRANT_TYPES,
+            scope=self.charm_config.oauth_scope,
+            grant_types=self.charm_config.oauth_grant_types,
         )
 
     @property
@@ -270,6 +268,7 @@ class Oauth2ProxyK8sOperatorCharm(CharmBase):
     @log_event_handler(logger)
     def _on_config_changed(self, event: ConfigChangedEvent) -> None:
         """Handle config-changed event."""
+        self.oauth.update_client_config(self._oauth_client_config)
         self._holistic_handler(event)
 
     @log_event_handler(logger)
