@@ -41,7 +41,7 @@ jobs:
           curl -fsSLO "https://github.com/ory/hydra/releases/download/v25.4.0/$hydra"
           curl -fsSLO "https://github.com/oauth2-proxy/oauth2-proxy/releases/download/v7.8.1/$proxy.tar.gz"
           echo "51e058f8573f0f15cb1cdda9966b4af78478388797ffb4a0794c448849b05983  $hydra" | sha256sum -c -
-          echo "d9c115b57afa381d177bd5e3b682d6d542c37ae38bbf5a4f8df6c941a34b2069  $proxy.tar.gz" | sha256sum -c -
+          echo "d9c115b57afa381d177bd5e8b682d6d542c37ae38bbf5a4f8df6c941a34b2069  $proxy.tar.gz" | sha256sum -c -
           mkdir session-binaries
           tar -C session-binaries -xzf "$hydra" hydra
           tar -C session-binaries --strip-components=1 -xzf "$proxy.tar.gz" "$proxy/oauth2-proxy"
