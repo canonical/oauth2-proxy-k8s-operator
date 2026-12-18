@@ -24,7 +24,6 @@ from constants import (
     COOKIE_SECRET_KEY,
     LOCAL_CA_BUNDLE_PATH,
     OAUTH2_PROXY_API_PORT,
-    OAUTH_SCOPES,
     PEER_INTEGRATION_NAME,
 )
 from env_vars import EnvVars
@@ -141,6 +140,7 @@ class IngressIntegrationData:
 class OAuthIntegrationData:
     """The data source from the oauth integration."""
 
+    scope: str = ""
     issuer_url: str = ""
     client_id: str = "default"
     client_secret: str = "default"
@@ -153,7 +153,7 @@ class OAuthIntegrationData:
                 "OAUTH2_PROXY_PROVIDER": "oidc",
                 "OAUTH2_PROXY_PROVIDER_DISPLAY_NAME": "Identity Platform",
                 "OAUTH2_PROXY_OIDC_ISSUER_URL": self.issuer_url,
-                "OAUTH2_PROXY_SCOPE": OAUTH_SCOPES,
+                "OAUTH2_PROXY_SCOPE": self.scope,
                 "OAUTH2_PROXY_SKIP_PROVIDER_BUTTON": "true",
             }
             if self.issuer_url
@@ -161,12 +161,13 @@ class OAuthIntegrationData:
         )
 
     @classmethod
-    def load(cls, requirer: OAuthRequirer) -> "OAuthIntegrationData":
+    def load(cls, requirer: OAuthRequirer, scope: str) -> "OAuthIntegrationData":
         if not requirer.is_client_created():
             return cls()
 
         oauth_provider_info = requirer.get_provider_info()
         return cls(
+            scope=scope,
             issuer_url=oauth_provider_info.issuer_url,
             client_id=oauth_provider_info.client_id,
             client_secret=oauth_provider_info.client_secret,

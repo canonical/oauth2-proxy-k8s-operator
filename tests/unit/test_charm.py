@@ -6,6 +6,7 @@
 
 """Charm unit tests."""
 
+import json
 import logging
 from dataclasses import replace
 from unittest.mock import MagicMock
@@ -189,6 +190,8 @@ class TestConfigChangedEvent:
         env = layer.services[WORKLOAD_CONTAINER].environment
 
         assert env["OAUTH2_PROXY_SET_AUTHORIZATION_HEADER"] == "true"
+        assert env["OAUTH2_PROXY_COOKIE_EXPIRE"] == "55m"
+        assert "OAUTH2_PROXY_COOKIE_REFRESH" not in env
 
     def test_oauth2_proxy_config_without_set_authorization_header_flag(
         self,
@@ -501,25 +504,51 @@ class TestIngressIntegrationEvents:
 
 
 class TestOAuthIntegrationEvents:
-    def test_oauth_relation_requirer_data_sent(
+    def test_oauth_relation_requirer_data_sent(self, context: ops.testing.Context) -> None:
+        relation = ops.testing.Relation(endpoint="oauth", remote_app_name="hydra")
+        state = create_state(relations=[relation])
+
+        result = context.run(context.on.relation_created(relation), state)
+        rel_out = result.get_relation(relation.id)
+
+        assert rel_out.local_app_data == {
+            "redirect_uri": "http://oauth2-proxy-k8s.testing.svc.cluster.local:4180/oauth2/callback",
+            "scope": "openid email profile",
+            "token_endpoint_auth_method": "client_secret_basic",
+            "grant_types": '["authorization_code"]',
+            "audience": "[]",
+        }
+
+    def test_toggle_session_refresh(
         self,
         context: ops.testing.Context,
         peer_relation: ops.testing.PeerRelation,
         oauth_relation: ops.testing.Relation,
         oauth_secret: ops.testing.Secret,
     ) -> None:
-        state_in = create_state(relations=[peer_relation, oauth_relation], secrets=[oauth_secret])
+        state = create_state(
+            config={"enable_session_refresh": True, "set_authorization_header": True},
+            relations=[peer_relation, oauth_relation],
+            secrets=[oauth_secret],
+        )
+        enabled = context.run(context.on.config_changed(), state)
+        env = enabled.get_container(WORKLOAD_CONTAINER).plan.services[WORKLOAD_CONTAINER].environment
+        client = enabled.get_relation(oauth_relation.id).local_app_data
+        assert env["OAUTH2_PROXY_COOKIE_REFRESH"] == "30m"
+        assert "OAUTH2_PROXY_COOKIE_EXPIRE" not in env
+        assert env["OAUTH2_PROXY_SCOPE"] == client["scope"] == "openid email profile offline_access"
+        assert json.loads(client["grant_types"]) == ["authorization_code", "refresh_token"]
 
-        state_out = context.run(context.on.relation_changed(oauth_relation), state_in)
-        rel_out = state_out.get_relation(oauth_relation.id)
-
-        assert rel_out.local_app_data == {
-            "redirect_uri": "http://oauth2-proxy-k8s.testing.svc.cluster.local:4180/oauth2/callback",
-            "scope": "openid email profile offline_access",
-            "token_endpoint_auth_method": "client_secret_basic",
-            "grant_types": '["authorization_code", "refresh_token"]',
-            "audience": "[]",
-        }
+        disabled = context.run(
+            context.on.config_changed(),
+            replace(enabled, config={"set_authorization_header": True}),
+        )
+        env = disabled.get_container(WORKLOAD_CONTAINER).plan.services[WORKLOAD_CONTAINER].environment
+        client = disabled.get_relation(oauth_relation.id).local_app_data
+        assert "OAUTH2_PROXY_COOKIE_REFRESH" not in env
+        assert env["OAUTH2_PROXY_COOKIE_EXPIRE"] == "55m"
+        assert env["OAUTH2_PROXY_SCOPE"] == client["scope"] == "openid email profile"
+        assert json.loads(client["grant_types"]) == ["authorization_code"]
 
     def test_config_is_updated_with_oauth_relation_data(
         self,
@@ -535,6 +564,7 @@ class TestOAuthIntegrationEvents:
         layer = container_out.layers[WORKLOAD_CONTAINER]
         env = layer.services[WORKLOAD_CONTAINER].environment
 
+        assert env["OAUTH2_PROXY_SCOPE"] == "openid email profile"
         assert env["OAUTH2_PROXY_CLIENT_ID"] == OAUTH_CLIENT_ID
         assert env["OAUTH2_PROXY_CLIENT_SECRET"] == OAUTH_CLIENT_SECRET
         assert env["OAUTH2_PROXY_OIDC_ISSUER_URL"] == "https://example.oidc.com"
