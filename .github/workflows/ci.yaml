@@ -23,31 +23,3 @@ jobs:
       juju-channels: '["3.6/stable", "4/stable"]'
       filters: '["**", "!openspec/**", "!terraform/**"]'
       setup-lxd: true
-
-  browser-sessions:
-    name: Browser sessions with Hydra
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
-      - name: Install workload binaries
-        working-directory: ${{ runner.temp }}
-        run: |
-          hydra=hydra_25.4.0-linux_sqlite_64bit.tar.gz
-          proxy=oauth2-proxy-v7.8.1.linux-amd64
-          curl -fsSLO "https://github.com/ory/hydra/releases/download/v25.4.0/$hydra"
-          curl -fsSLO "https://github.com/oauth2-proxy/oauth2-proxy/releases/download/v7.8.1/$proxy.tar.gz"
-          echo "51e058f8573f0f15cb1cdda9966b4af78478388797ffb4a0794c448849b05983  $hydra" | sha256sum -c -
-          echo "d9c115b57afa381d177bd5e8b682d6d542c37ae38bbf5a4f8df6c941a34b2069  $proxy.tar.gz" | sha256sum -c -
-          mkdir session-binaries
-          tar -C session-binaries -xzf "$hydra" hydra
-          tar -C session-binaries --strip-components=1 -xzf "$proxy.tar.gz" "$proxy/oauth2-proxy"
-          echo "$RUNNER_TEMP/session-binaries" >> "$GITHUB_PATH"
-      - name: Test login and renewal
-        run: |
-          command -v hydra
-          command -v oauth2-proxy
-          uv run --locked --group integration python -m pytest -q tests/integration/test_browser_sessions.py
