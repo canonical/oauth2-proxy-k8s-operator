@@ -72,6 +72,36 @@ juju config traefik-public enable_experimental_forward_auth=True
 juju integrate oauth2-proxy-k8s traefik-public:experimental-forward-auth
 ```
 
+### Browser sessions and forwarded ID tokens
+
+With `set_authorization_header=true`, the proxy forwards Hydra's ID token.
+By default the session cookie expires after 55 minutes, before Hydra's default
+one-hour ID token. The next protected request starts the login flow. This
+also applies to previously issued cookies when the proxy reads them. With
+header forwarding and refresh both disabled, the upstream seven-day cookie
+lifetime applies.
+
+On upgrade, the default `enable_session_refresh=false` removes the
+`offline_access` scope and the `refresh_token` grant from existing Hydra
+clients managed by this charm, including deployments with header forwarding
+disabled.
+
+Set `enable_session_refresh=true` only if **both** conditions hold:
+
+- The ingress sends every `Set-Cookie` from an allowed authorization response
+  back to the browser. The Istio integration supports this. The Traefik 2.11
+  ForwardAuth integration does not, so leave refresh disabled there.
+- The identity provider permits concurrent redemptions of a rotating refresh
+  token. Parallel browser requests can read the same cookie, even on one
+  proxy unit. Hydra with its default zero rotation grace period can revoke
+  the grant. Leave refresh disabled with that configuration.
+
+With refresh enabled, the charm registers the `refresh_token` grant and adds
+`offline_access` to both the Hydra client and the proxy's requested scopes.
+Sign in again to obtain a refresh token for an existing session. The first
+request after 30 minutes can renew the ID token. Each successful renewal
+starts a new seven-day cookie lifetime, so an active session can last longer.
+
 ### Auth Proxy
 
 OAuth2 Proxy can be integrated with downstream charmed operators
