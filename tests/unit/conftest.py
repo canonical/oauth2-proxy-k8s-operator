@@ -148,9 +148,9 @@ def oauth_relation() -> ops.testing.Relation:
         local_app_data={
             "audience": "[]",
             "redirect_uri": "http://oauth2-proxy-k8s.testing.svc.cluster.local:4180/oauth2/callback",
-            "scope": "openid email profile offline_access",
+            "scope": "openid email profile",
             "token_endpoint_auth_method": "client_secret_basic",
-            "grant_types": '["authorization_code", "refresh_token"]',
+            "grant_types": '["authorization_code"]',
         },
     )
 

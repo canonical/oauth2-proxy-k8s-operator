@@ -81,6 +81,11 @@ also applies to previously issued cookies when the proxy reads them. With
 header forwarding and refresh both disabled, the upstream seven-day cookie
 lifetime applies.
 
+On upgrade, the default `enable_session_refresh=false` removes the
+`offline_access` scope and the `refresh_token` grant from existing Hydra
+clients managed by this charm, including deployments with header forwarding
+disabled.
+
 Set `enable_session_refresh=true` only if **both** conditions hold:
 
 - The ingress sends every `Set-Cookie` from an allowed authorization response
